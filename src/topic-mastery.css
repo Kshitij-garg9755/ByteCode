@@ -1,0 +1,156 @@
+.mastery-panel {
+  min-height: 0;
+}
+
+.mastery-chart {
+  padding: 14px 16px 16px;
+}
+
+.mastery-chart-meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding: 0 2px 11px;
+  margin-bottom: 10px;
+  border-bottom: 1px solid #f0f1f5;
+  color: #9aa1ae;
+  font-size: 8px;
+  font-weight: 700;
+  letter-spacing: .65px;
+}
+
+.mastery-chart-meta b {
+  color: #8992a1;
+  font-size: 9px;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+
+.mastery-chart-meta strong {
+  margin-left: 4px;
+  color: #34425e;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.mastery-list {
+  display: grid;
+  gap: 8px;
+}
+
+.mastery-row {
+  padding: 9px 10px 10px;
+  border: 1px solid #eff1f5;
+  border-radius: 8px;
+  background: #fff;
+  transition: border-color .16s ease, background .16s ease;
+}
+
+.mastery-row:hover {
+  border-color: #dce3fb;
+  background: #fcfcff;
+}
+
+.mastery-row-top,
+.mastery-topic,
+.mastery-value {
+  display: flex;
+  align-items: center;
+}
+
+.mastery-row-top {
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+
+.mastery-topic {
+  min-width: 0;
+  gap: 8px;
+}
+
+.mastery-rank {
+  width: 23px;
+  height: 23px;
+  display: grid;
+  place-items: center;
+  flex: none;
+  border-radius: 6px;
+  background: #f3f5fa;
+  color: #919aaa;
+  font-size: 8px;
+  font-weight: 700;
+}
+
+.mastery-topic strong {
+  overflow: hidden;
+  color: #354052;
+  font-size: 10px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mastery-value {
+  flex: none;
+  gap: 10px;
+}
+
+.mastery-value span {
+  color: #9aa1ae;
+  font-size: 8px;
+  white-space: nowrap;
+}
+
+.mastery-value b {
+  min-width: 32px;
+  color: #34425e;
+  font-size: 10px;
+  text-align: right;
+}
+
+.mastery-track {
+  height: 6px;
+  overflow: hidden;
+  border-radius: 99px;
+  background: #eff1f6;
+}
+
+.mastery-fill {
+  display: block;
+  height: 100%;
+  min-width: 0;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #5575e8, #8b78e9);
+  transition: width .45s ease;
+}
+
+.mastery-fill[style*="width: 0%"] {
+  background: #d9deeb;
+}
+
+@media (max-width: 640px) {
+  .mastery-chart {
+    padding: 12px 11px;
+  }
+
+  .mastery-list {
+    gap: 7px;
+  }
+
+  .mastery-row {
+    padding: 8px;
+  }
+
+  .mastery-value {
+    gap: 6px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mastery-row,
+  .mastery-fill {
+    transition: none;
+  }
+}

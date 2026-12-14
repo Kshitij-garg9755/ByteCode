@@ -1,0 +1,121 @@
+.runtime-note {
+  margin: 0;
+  padding: 7px 13px;
+  border-bottom: 1px solid #eef0f4;
+  background: #fffaf0;
+  color: #806b3e;
+  font-size: 9px;
+  line-height: 1.5;
+}
+
+.editor-tools .run-sample,
+.editor-tools .run-tests {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 28px;
+  padding: 0 8px;
+  border: 1px solid #e8eaf0;
+  border-radius: 6px;
+  background: #fff;
+  color: #526074;
+  font-size: 9px;
+}
+
+.editor-tools .run-sample:hover,
+.editor-tools .run-tests:hover {
+  border-color: #cfd8f5;
+  background: #f8f9ff;
+  color: #3158dd;
+}
+
+.editor-tools .run-sample:disabled {
+  cursor: wait;
+  opacity: .65;
+}
+
+.code-output {
+  margin: 0 12px 10px;
+  overflow: hidden;
+  border: 1px solid #e8eaf0;
+  border-radius: 7px;
+  background: #fbfcfe;
+}
+
+.code-output-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+  border-bottom: 1px solid #eef0f4;
+  color: #39475d;
+  font-size: 9px;
+}
+
+.code-output-head span {
+  color: #939baa;
+  font-size: 8px;
+}
+
+.code-output p {
+  margin: 8px 10px 0;
+  color: #a25445;
+  font-size: 9px;
+}
+
+.code-output pre {
+  max-height: 150px;
+  overflow: auto;
+  margin: 0;
+  padding: 9px 10px;
+  color: #35425a;
+  font: 10px/1.6 'SFMono-Regular', Consolas, monospace;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.code-output details {
+  border-top: 1px solid #eef0f4;
+  color: #747f90;
+  font-size: 9px;
+}
+
+.code-output summary {
+  padding: 7px 10px;
+  cursor: pointer;
+}
+
+.code-output details pre {
+  border-top: 1px solid #eef0f4;
+}
+
+.output-ac {
+  border-color: #d7eee4;
+}
+
+.output-ac .code-output-head strong {
+  color: #16835d;
+}
+
+.output-wa,
+.output-re,
+.output-tle,
+.output-mle,
+.output-ce,
+.output-error {
+  border-color: #f0dfc7;
+}
+
+@media (max-width: 640px) {
+  .runtime-note {
+    font-size: 8px;
+  }
+
+  .editor-tools .run-sample,
+  .editor-tools .run-tests {
+    padding-inline: 5px;
+    font-size: 8px;
+  }
+}

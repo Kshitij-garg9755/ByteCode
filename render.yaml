@@ -1,0 +1,20 @@
+services:
+  - type: web
+    name: bytecode
+    runtime: docker
+    plan: free
+    region: singapore
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /api/health
+    envVars:
+      - key: DATABASE_URL
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: ENVIRONMENT
+        value: production
+      - key: ENABLE_CODE_JUDGE
+        value: "false"
+      - key: SEED_SAMPLE_CATALOG
+        value: "true"
