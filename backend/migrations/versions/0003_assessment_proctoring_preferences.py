@@ -4,7 +4,7 @@ Revision ID: 0003_assessment_proctoring_preferences
 Revises: 0002_additive_backend_compat
 """
 from alembic import op
-from sqlalchemy import inspect
+from sqlalchemy import String, inspect
 from app.database import Base
 from app import models  # noqa: F401
 
@@ -16,6 +16,13 @@ depends_on = None
 
 def upgrade():
     bind = op.get_bind()
+    if bind.dialect.name == "postgresql":
+        op.alter_column(
+            "alembic_version",
+            "version_num",
+            existing_type=String(length=32),
+            type_=String(length=64),
+        )
     inspector = inspect(bind)
     columns = {column["name"] for column in inspector.get_columns("assessment_attempts")}
     for name, sql in {
