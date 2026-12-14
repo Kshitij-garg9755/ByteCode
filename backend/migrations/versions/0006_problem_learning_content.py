@@ -13,9 +13,12 @@ depends_on = None
 
 
 def upgrade():
+    columns = {column["name"] for column in sa.inspect(op.get_bind()).get_columns("questions")}
     with op.batch_alter_table("questions") as batch:
-        batch.add_column(sa.Column("hints_json", sa.Text(), nullable=False, server_default="[]"))
-        batch.add_column(sa.Column("editorial", sa.Text(), nullable=False, server_default=""))
+        if "hints_json" not in columns:
+            batch.add_column(sa.Column("hints_json", sa.Text(), nullable=False, server_default="[]"))
+        if "editorial" not in columns:
+            batch.add_column(sa.Column("editorial", sa.Text(), nullable=False, server_default=""))
 
 
 def downgrade():

@@ -13,10 +13,14 @@ depends_on = None
 
 
 def upgrade():
+    columns = {column["name"] for column in sa.inspect(op.get_bind()).get_columns("colleges")}
     with op.batch_alter_table("colleges") as batch:
-        batch.add_column(sa.Column("location", sa.String(length=200), nullable=True))
-        batch.add_column(sa.Column("state", sa.String(length=100), nullable=True))
-        batch.add_column(sa.Column("is_approved", sa.Boolean(), nullable=False, server_default=sa.true()))
+        if "location" not in columns:
+            batch.add_column(sa.Column("location", sa.String(length=200), nullable=True))
+        if "state" not in columns:
+            batch.add_column(sa.Column("state", sa.String(length=100), nullable=True))
+        if "is_approved" not in columns:
+            batch.add_column(sa.Column("is_approved", sa.Boolean(), nullable=False, server_default=sa.true()))
 
     op.execute("UPDATE colleges SET is_approved = 1 WHERE is_approved IS NULL")
 
