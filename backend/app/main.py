@@ -21,6 +21,7 @@ from .schemas import LoginIn, TokenOut, UserOut, StudentSignupIn, StudentQuestio
 from .security import create_token, read_token, verify_password, hash_password
 from .judge.sandbox import run_case, runtime_status
 from .seed import slugify
+from .storage import StorageRequestError, delete_media, initialize_media_storage, read_media, store_media
 
 logger = logging.getLogger(__name__)
 app = FastAPI(title="ByteCode API", version="1.0.0", description="Campus placement preparation and analytics API")
@@ -31,6 +32,10 @@ JUDGE_ENABLED = os.getenv(
 origins = [o.strip() for o in os.getenv("FRONTEND_ORIGINS", os.getenv("FRONTEND_ORIGIN", "http://127.0.0.1:5173,http://localhost:5173")).split(",") if o.strip()]
 app.add_middleware(CORSMiddleware, allow_origins=origins, allow_credentials=True, allow_methods=["*"], allow_headers=["*"])
 
+@app.on_event("startup")
+def initialize_storage():
+    initialize_media_storage()
+
 @app.exception_handler(HTTPException)
 async def http_error_response(request: Request, exc: HTTPException):
     from fastapi.responses import JSONResponse
@@ -40,6 +45,12 @@ async def http_error_response(request: Request, exc: HTTPException):
     else:
         payload = {"detail": detail}
     return JSONResponse(status_code=exc.status_code, content=payload, headers=exc.headers)
+
+@app.exception_handler(StorageRequestError)
+async def storage_error_response(request: Request, exc: StorageRequestError):
+    from fastapi.responses import JSONResponse
+    logger.error("Media storage request failed: %s", exc, exc_info=(type(exc), exc, exc.__traceback__))
+    return JSONResponse(status_code=503, content={"detail": "Media storage is unavailable"})
 
 @app.exception_handler(Exception)
 async def unexpected_error_response(request: Request, exc: Exception):
@@ -170,21 +181,18 @@ async def upload_profile_avatar(file: UploadFile=File(...),user:User=Depends(cur
             image.load()
     except (UnidentifiedImageError,OSError,SyntaxError,Image.DecompressionBombError,Image.DecompressionBombWarning,ValueError) as exc:
         raise HTTPException(415,"The uploaded file is not a valid supported image") from exc
-    AVATAR_DIR.mkdir(parents=True,exist_ok=True)
     filename=f"{uuid4().hex}.{detected}"
-    target=AVATAR_DIR/filename
-    temporary=AVATAR_DIR/f".{filename}.tmp"
-    temporary.write_bytes(content);temporary.replace(target)
+    store_media(AVATAR_DIR,filename,content,AVATAR_TYPES[detected][1])
     old_filename=user.avatar_filename
     user.avatar_filename=filename
     try:
         db.commit()
     except Exception:
         db.rollback()
-        target.unlink(missing_ok=True)
+        delete_media(AVATAR_DIR,filename)
         raise HTTPException(500,"Avatar could not be saved")
     if old_filename and old_filename!=filename:
-        (AVATAR_DIR/old_filename).unlink(missing_ok=True)
+        delete_media(AVATAR_DIR,old_filename)
     return {"avatar_filename":filename,"avatar_url":f"/api/media/avatars/{filename}"}
 
 @app.delete("/api/profile/avatar",status_code=204)
@@ -193,7 +201,7 @@ def delete_profile_avatar(user:User=Depends(current_user),db:Session=Depends(get
     user.avatar_filename=None
     db.commit()
     if old_filename:
-        (AVATAR_DIR/old_filename).unlink(missing_ok=True)
+        delete_media(AVATAR_DIR,old_filename)
     return Response(status_code=204)
 
 @app.get("/api/media/avatars/{filename}",include_in_schema=False)
@@ -202,10 +210,10 @@ def serve_profile_avatar(filename:str,db:Session=Depends(get_db)):
         raise HTTPException(404,"Avatar not found")
     if not db.scalar(select(User.id).where(User.avatar_filename==filename)):
         raise HTTPException(404,"Avatar not found")
-    target=AVATAR_DIR/filename
-    if not target.is_file():
+    content=read_media(AVATAR_DIR,filename)
+    if content is None:
         raise HTTPException(404,"Avatar file not found")
-    return FileResponse(target,media_type=AVATAR_TYPES[target.suffix[1:]][1],headers={"X-Content-Type-Options":"nosniff"})
+    return Response(content,media_type=AVATAR_TYPES[filename.rsplit(".",1)[1]][1],headers={"X-Content-Type-Options":"nosniff"})
 
 CHAT_IMAGE_DIR=Path(__file__).resolve().parents[1]/"uploads"/"chat"
 CHAT_IMAGE_LIMIT=5*1024*1024
@@ -326,14 +334,9 @@ async def send_chat_message(
     if not clean_body and content is None:
         raise HTTPException(422,"Write a message or attach an image")
     filename=None
-    target=None
     if content is not None and extension is not None:
-        CHAT_IMAGE_DIR.mkdir(parents=True,exist_ok=True)
         filename=f"{uuid4().hex}.{extension}"
-        target=CHAT_IMAGE_DIR/filename
-        temporary=CHAT_IMAGE_DIR/f".{filename}.tmp"
-        temporary.write_bytes(content)
-        temporary.replace(target)
+        store_media(CHAT_IMAGE_DIR,filename,content,CHAT_IMAGE_TYPES[extension][1])
     message=CampusMessage(
         college_id=user.college_id,
         student_id=target_id,
@@ -346,8 +349,8 @@ async def send_chat_message(
         db.commit()
     except SQLAlchemyError as exc:
         db.rollback()
-        if target is not None:
-            target.unlink(missing_ok=True)
+        if filename is not None:
+            delete_media(CHAT_IMAGE_DIR,filename)
         logger.exception("Could not save campus chat message")
         raise HTTPException(500,"Message could not be saved") from exc
     db.refresh(message)
@@ -372,7 +375,7 @@ def delete_chat_message(message_id:int,user:User=Depends(current_user),db:Sessio
     message.deleted_for_everyone=True
     db.commit()
     if old_filename and re.fullmatch(r"[0-9a-f]{32}\.(png|jpg|webp)",old_filename):
-        (CHAT_IMAGE_DIR/old_filename).unlink(missing_ok=True)
+        delete_media(CHAT_IMAGE_DIR,old_filename)
     return {"deleted":True,"for_everyone":True}
 
 @app.get("/api/chat/messages/{message_id}/image",include_in_schema=False)
@@ -384,10 +387,11 @@ def get_chat_image(message_id:int,user:User=Depends(current_user),db:Session=Dep
         raise HTTPException(404,"Image not found")
     if message.deleted_for_everyone or not message.image_filename or not re.fullmatch(r"[0-9a-f]{32}\.(png|jpg|webp)",message.image_filename):
         raise HTTPException(404,"Image not found")
-    target=CHAT_IMAGE_DIR/message.image_filename
-    if not target.is_file():
+    content=read_media(CHAT_IMAGE_DIR,message.image_filename)
+    if content is None:
         raise HTTPException(404,"Image not found")
-    return FileResponse(target,media_type=CHAT_IMAGE_TYPES[target.suffix[1:]][1],headers={"X-Content-Type-Options":"nosniff","Cache-Control":"private, no-store"})
+    extension=message.image_filename.rsplit(".",1)[1]
+    return Response(content,media_type=CHAT_IMAGE_TYPES[extension][1],headers={"X-Content-Type-Options":"nosniff","Cache-Control":"private, no-store"})
 
 @app.put("/api/auth/me", response_model=UserOut)
 def update_me(data:StudentUpdateIn,user:User=Depends(current_user),db:Session=Depends(get_db)):
