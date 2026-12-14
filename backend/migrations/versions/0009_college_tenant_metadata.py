@@ -22,7 +22,7 @@ def upgrade():
         if "is_approved" not in columns:
             batch.add_column(sa.Column("is_approved", sa.Boolean(), nullable=False, server_default=sa.true()))
 
-    op.execute("UPDATE colleges SET is_approved = 1 WHERE is_approved IS NULL")
+    op.execute("UPDATE colleges SET is_approved = TRUE WHERE is_approved IS NULL")
 
 
 def downgrade():
